@@ -1,0 +1,387 @@
+{
+  "name": "Legal Ops: Auto-Renewal Opt-Out Sentinel",
+  "description": "Weekday 07:30 CT sentinel querying 90/60/30 business-day opt-out deadlines & ABSTAIN contracts with idempotent renewal_alerts_sent logging.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "3dc10256-bd69-5b95-91ff-e39c3d8261f5",
+      "name": "Note 1: Legal Ops: Auto-Renewal Opt-Out Sent",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -96
+      ],
+      "parameters": {
+        "content": "## Legal Ops: Auto-Renewal Opt-Out Sentinel\nWeekday 07:30 CT -> 90/60/30 Business-Day + ABSTAIN Deadlines -> Tiered Internal Escalation -> Idempotent renewal_alerts_sent",
+        "width": 1892,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "297178d6-5022-5c28-9ff7-ce3bdeaa8d4d",
+      "name": "Note 2: 1. Deadline & ABSTAIN Radar",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        60
+      ],
+      "parameters": {
+        "content": "### 1. Deadline & ABSTAIN Radar\nCatches both verified deadlines & ambiguous ABSTAIN dates",
+        "width": 824,
+        "height": 112,
+        "color": 5
+      }
+    },
+    {
+      "id": "d81ced75-84da-514c-ad96-57cefe0d8d3f",
+      "name": "Note 3: 2. Tiered Escalation & Dedup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        964,
+        60
+      ],
+      "parameters": {
+        "content": "### 2. Tiered Escalation & Dedup\nInternal-only Notification Adapter + idempotent alert log",
+        "width": 880,
+        "height": 112,
+        "color": 4
+      }
+    },
+    {
+      "id": "706e1faf-68a3-52b8-858c-51848f504f77",
+      "name": "Weekday 07:30 CT Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 7 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "6336ef2b-f0b2-5218-9ae1-0fc223421a89",
+      "name": "Query 90/60/30 BD & ABSTAIN Deadlines",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        280,
+        220
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT c.contract_id, c.vendor_name, c.annual_value_usd, c.opt_out_deadline, c.review_status,\n       CASE\n         WHEN c.review_status = 'ABSTAIN_HUMAN_REVIEW_REQUIRED' THEN 'UNVERIFIED_ABSTAIN'\n         WHEN c.opt_out_deadline <= CURRENT_DATE + 42 THEN '30_BD'\n         WHEN c.opt_out_deadline <= CURRENT_DATE + 84 THEN '60_BD'\n         ELSE '90_BD'\n       END AS tier_window\nFROM legal_ops.contracts c\nWHERE c.lifecycle_stage = 'executed'\n  AND (c.review_status = 'ABSTAIN_HUMAN_REVIEW_REQUIRED' OR c.opt_out_deadline <= CURRENT_DATE + 126)\n  AND NOT EXISTS (\n    SELECT 1 FROM legal_ops.renewal_alerts_sent s\n    WHERE s.contract_id = c.contract_id AND s.tier_window = CASE\n      WHEN c.review_status = 'ABSTAIN_HUMAN_REVIEW_REQUIRED' THEN 'UNVERIFIED_ABSTAIN'\n      WHEN c.opt_out_deadline <= CURRENT_DATE + 42 THEN '30_BD'\n      WHEN c.opt_out_deadline <= CURRENT_DATE + 84 THEN '60_BD'\n      ELSE '90_BD' END\n  );",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "f865e56c-0e9c-5425-b89f-8a5f6e42926a",
+      "name": "Route Urgency Tier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        616,
+        220
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "5b60cd5b-f118-5364-847c-c58bc46dca3f",
+                    "leftValue": "={{ $json.tier_window }}",
+                    "rightValue": "30_BD",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "30_BD"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "204cb92b-c55e-55da-83a3-4ca0e1398401",
+                    "leftValue": "={{ $json.tier_window }}",
+                    "rightValue": "60_BD",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "60_BD"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "209d53de-c95b-52f1-8ced-5bafa76d4041",
+                    "leftValue": "={{ $json.tier_window }}",
+                    "rightValue": "90_BD",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "90_BD"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "cea07dca-74eb-50b0-b0e6-aba0c3fcce74",
+                    "leftValue": "={{ $json.tier_window }}",
+                    "rightValue": "UNVERIFIED_ABSTAIN",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "UNVERIFIED_ABSTAIN"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f16177dd-16a5-5eeb-b0fe-065378d9f276",
+      "name": "Format Tiered Renewal Escalation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        980,
+        220
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5724e724-6ce3-5f37-a4f2-f26214394666",
+              "name": "recipient_email",
+              "value": "legal-counsel@legalops.local",
+              "type": "string"
+            },
+            {
+              "id": "752577fb-0738-5446-a8ea-0c151747665d",
+              "name": "subject",
+              "value": "={{ '[' + $json.tier_window + '] Auto-Renewal Opt-Out Alert: ' + $json.vendor_name }}",
+              "type": "string"
+            },
+            {
+              "id": "18a29215-40e1-51e3-b4e5-703c572e882d",
+              "name": "message",
+              "value": "={{ 'Contract ' + $json.contract_id + ' ($' + $json.annual_value_usd + '/yr) opt-out deadline: ' + ($json.opt_out_deadline || 'UNVERIFIED - MANUAL CHECK REQUIRED') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1b251aa7-918f-50f6-8aa4-0cc43cc73a6e",
+      "name": "Send Alert via Counsel Adapter",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1316,
+        220
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__REF_COUNSEL_ALERT_ID__"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "e71b3c62-9cea-5f33-a638-5f44dc6433e3",
+      "name": "Record Idempotent renewal_alerts_sent",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1652,
+        220
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO legal_ops.renewal_alerts_sent (contract_id, tier_window) VALUES ('{{ $('Query 90/60/30 BD & ABSTAIN Deadlines').item.json.contract_id }}', '{{ $('Query 90/60/30 BD & ABSTAIN Deadlines').item.json.tier_window }}') ON CONFLICT DO NOTHING;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Weekday 07:30 CT Trigger": {
+      "main": [
+        [
+          {
+            "node": "Query 90/60/30 BD & ABSTAIN Deadlines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query 90/60/30 BD & ABSTAIN Deadlines": {
+      "main": [
+        [
+          {
+            "node": "Route Urgency Tier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Urgency Tier": {
+      "main": [
+        [
+          {
+            "node": "Format Tiered Renewal Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Tiered Renewal Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Tiered Renewal Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Tiered Renewal Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Tiered Renewal Escalation": {
+      "main": [
+        [
+          {
+            "node": "Send Alert via Counsel Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Alert via Counsel Adapter": {
+      "main": [
+        [
+          {
+            "node": "Record Idempotent renewal_alerts_sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/Chicago",
+    "errorWorkflow": "__REF_ERROR_DLQ_ID__"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "legal-ops"
+    },
+    {
+      "name": "sentinel"
+    },
+    {
+      "name": "renewals"
+    }
+  ]
+}

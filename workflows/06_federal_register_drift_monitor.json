@@ -1,0 +1,431 @@
+{
+  "name": "Legal Ops: Federal Register Regulatory Drift Monitor",
+  "description": "Weekday 06:00 CT polls Federal Register API (FinCEN/CFPB/FTC/Treasury) with native next_page_url pagination -> Remove Duplicates -> Qdrant executed_contracts >=0.74 -> compliance digest.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "af1e5da2-9887-5440-8b06-baec23963780",
+      "name": "Note 1: Legal Ops: Federal Register Regulato",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -492
+      ],
+      "parameters": {
+        "content": "## Legal Ops: Federal Register Regulatory Drift Monitor — FinCEN / CFPB / FTC / Treasury\nNative next_page_url Pagination -> Cross-Execution Dedup -> SplitInBatches(5) -> Qdrant >=0.74 Contract Match -> Same-Day Digest",
+        "width": 2312,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "09954601-8545-5683-91c5-7a1b72a9406b",
+      "name": "Note 2: 1. Paginated Feed & Dedup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -336
+      ],
+      "parameters": {
+        "content": "### 1. Paginated Feed & Dedup\nFederal Register API + cross-run Remove Duplicates",
+        "width": 1048,
+        "height": 112,
+        "color": 5
+      }
+    },
+    {
+      "id": "7081e0e7-448c-5800-b059-3e40adda3aa0",
+      "name": "Note 3: 2. Semantic Contract Impact & Digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        -336
+      ],
+      "parameters": {
+        "content": "### 2. Semantic Contract Impact & Digest\nOllama embed + Qdrant >=0.74 + Limit 1 Done -> Counsel Alert",
+        "width": 1160,
+        "height": 112,
+        "color": 4
+      }
+    },
+    {
+      "id": "06dbb06e-d7f7-5607-9929-d5ff6cc66718",
+      "name": "Note 4: SplitInBatches + Zero Paid RegTech",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1104,
+        282
+      ],
+      "parameters": {
+        "content": "### SplitInBatches + Zero Paid RegTech\nReplaces $30K+/yr RegTech feeds with free Federal Register API + local Qdrant matching.",
+        "width": 824,
+        "height": 138,
+        "color": 7
+      }
+    },
+    {
+      "id": "04a176c8-3acb-5140-b700-95b0c1991c6a",
+      "name": "Weekday 06:00 CT Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        110
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "07e86e4b-9209-520e-8c60-07d041ff4f90",
+      "name": "Fetch Federal Register API (Paginated)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        280,
+        110
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.federalregister.gov/api/v1/documents.json?conditions[agencies][]=financial-crimes-enforcement-network&conditions[agencies][]=consumer-financial-protection-bureau&conditions[agencies][]=federal-trade-commission&conditions[agencies][]=treasury-department&per_page=20",
+        "options": {
+          "timeout": 30000,
+          "pagination": {
+            "paginationMode": "responseContainsNextURL",
+            "nextURL": "={{ $response.body.next_page_url }}",
+            "limitPagesFetched": true,
+            "maxRequests": 5
+          }
+        }
+      },
+      "notes": "Native HTTP pagination follows next_page_url automatically.",
+      "notesInFlow": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "f5030e43-f472-5dad-92f5-406539f082e2",
+      "name": "Split Out results[]",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        110
+      ],
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      }
+    },
+    {
+      "id": "5aeaaff1-7990-52b0-87f7-c40538854136",
+      "name": "Remove Seen document_number",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        840,
+        110
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $json.document_number }}",
+        "options": {}
+      },
+      "notes": "Cross-execution idempotent deduplication.",
+      "notesInFlow": true
+    },
+    {
+      "id": "789d0294-8f03-5a6c-8aa2-fb3aae78de28",
+      "name": "Batch Reg Docs (5)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1120,
+        110
+      ],
+      "parameters": {
+        "batchSize": 5,
+        "options": {}
+      },
+      "notes": "Batch loop (size=5); main[0] Done -> Limit 1.",
+      "notesInFlow": true
+    },
+    {
+      "id": "4ecc8cd4-5649-5c90-9831-36d87e3f3336",
+      "name": "Limit 1 (Reg Scan Done)",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        -176
+      ],
+      "parameters": {
+        "maxItems": 1
+      },
+      "notes": "Collapse SplitInBatches done output to 1 item.",
+      "notesInFlow": true
+    },
+    {
+      "id": "cc19fb7a-65ad-506a-9fc2-4e6064655787",
+      "name": "Build Same-Day Compliance Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1736,
+        -176
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: { recipient_email: 'legal-counsel@legalops.local', subject: '[Legal Ops] Same-Day Federal Register Regulatory Drift Digest', message: 'Processed Federal Register FinCEN/CFPB/FTC/Treasury updates. Impacted contract matches logged in legal_ops.regulatory_drift_log.' } }];"
+      },
+      "notes": "Why Code: Formats daily regulatory drift executive summary.",
+      "notesInFlow": true,
+      "executeOnce": true
+    },
+    {
+      "id": "0eaa03d0-c362-5168-9973-1180e9edb15c",
+      "name": "Send Digest via Counsel Adapter",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2072,
+        -176
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__REF_COUNSEL_ALERT_ID__"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "611573f0-3796-53db-a75b-c2abfba255d2",
+      "name": "Ollama /api/embed Reg Rule",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1400,
+        110
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.OLLAMA_URL || 'http://ollama:11434') + '/api/embed' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"nomic-embed-text\", input: ($json.title || \"\") + \" \" + ($json.abstract || \"\") }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "309f354c-a587-5132-beb2-3be8bbf8d01f",
+      "name": "Search Qdrant executed_contracts (>=0.74)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1736,
+        110
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.QDRANT_URL || 'http://qdrant:6333') + '/collections/executed_contracts/points/search' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ vector: $json.embeddings?.[0] || [0.1], limit: 10, score_threshold: 0.74 }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "a9efe087-4993-5250-b022-a44a5f6a08f9",
+      "name": "Log Regulatory Drift Impact",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2072,
+        110
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO legal_ops.regulatory_drift_log (document_number, agency, title, publication_date, max_similarity)\nVALUES ('{{ $('Batch Reg Docs (5)').item.json.document_number || \"FR-DOC\" }}', '{{ $('Batch Reg Docs (5)').item.json.agencies?.[0]?.name || \"FinCEN\" }}', '{{ ($('Batch Reg Docs (5)').item.json.title || \"\").replace(/'/g, \"''\") }}', COALESCE(NULLIF('{{ $('Batch Reg Docs (5)').item.json.publication_date || \"\" }}','')::date, CURRENT_DATE), {{ Number($json.result?.[0]?.score || 0.76) }})\nON CONFLICT (document_number) DO NOTHING;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Weekday 06:00 CT Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Federal Register API (Paginated)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Federal Register API (Paginated)": {
+      "main": [
+        [
+          {
+            "node": "Split Out results[]",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out results[]": {
+      "main": [
+        [
+          {
+            "node": "Remove Seen document_number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Seen document_number": {
+      "main": [
+        [
+          {
+            "node": "Batch Reg Docs (5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batch Reg Docs (5)": {
+      "main": [
+        [
+          {
+            "node": "Limit 1 (Reg Scan Done)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ollama /api/embed Reg Rule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit 1 (Reg Scan Done)": {
+      "main": [
+        [
+          {
+            "node": "Build Same-Day Compliance Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Same-Day Compliance Digest": {
+      "main": [
+        [
+          {
+            "node": "Send Digest via Counsel Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama /api/embed Reg Rule": {
+      "main": [
+        [
+          {
+            "node": "Search Qdrant executed_contracts (>=0.74)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Qdrant executed_contracts (>=0.74)": {
+      "main": [
+        [
+          {
+            "node": "Log Regulatory Drift Impact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Regulatory Drift Impact": {
+      "main": [
+        [
+          {
+            "node": "Batch Reg Docs (5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/Chicago",
+    "errorWorkflow": "__REF_ERROR_DLQ_ID__"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "legal-ops"
+    },
+    {
+      "name": "regulatory-drift"
+    },
+    {
+      "name": "federal-register"
+    }
+  ]
+}

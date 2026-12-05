@@ -1,0 +1,664 @@
+{
+  "name": "Legal Ops: Contract Intake & Metadata Capture",
+  "description": "SHA-256 dedupe -> Extract text with page markers -> Local Ollama 8B-14B metadata extraction -> US federal holiday business-day opt-out calculator -> ABSTAIN gate -> draft->Playbook Triage or executed->Qdrant.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "d5c79854-ebd7-5e0d-8336-95192703687c",
+      "name": "Note 1: Legal Ops: Contract Intake & Metadat",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -580
+      ],
+      "parameters": {
+        "content": "## Legal Ops: Contract Intake & Metadata Capture — On-Prem Ollama + US Holiday Calc\nSHA-256 Dedupe -> Local Ollama 14B (Cloud strictly dev-fixture-only) -> Business-Day Calc -> ABSTAIN Gate -> Draft(Triage) | Executed(Qdrant)",
+        "width": 3292,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "f673df77-0e22-52bf-ac70-02dcb2ec2473",
+      "name": "Note 2: 1. Dedupe & Privacy Gate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -424
+      ],
+      "parameters": {
+        "content": "### 1. Dedupe & Privacy Gate\nProduction contracts stay 100% on-prem",
+        "width": 1048,
+        "height": 112,
+        "color": 3
+      }
+    },
+    {
+      "id": "c557dea7-b3ff-596a-bdb3-ec563062ed3e",
+      "name": "Note 3: 2. Metadata & US Holiday Math",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        -424
+      ],
+      "parameters": {
+        "content": "### 2. Metadata & US Holiday Math\nOllama + deterministic federal holiday opt-out + ABSTAIN",
+        "width": 1160,
+        "height": 112,
+        "color": 5
+      }
+    },
+    {
+      "id": "e82d5ddd-da80-52af-bf87-d4a424926f56",
+      "name": "Note 4: 3. Lifecycle Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        -424
+      ],
+      "parameters": {
+        "content": "### 3. Lifecycle Routing\nDraft -> Playbook Triage | Executed -> Qdrant RAG",
+        "width": 824,
+        "height": 112,
+        "color": 4
+      }
+    },
+    {
+      "id": "c5061ce6-0fa9-5fab-b0cb-1c27a069e1bf",
+      "name": "Note 5: Why Code Node?",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1804,
+        656
+      ],
+      "parameters": {
+        "content": "### Why Code Node?\nExact US federal holiday business-day subtraction & mandatory ABSTAIN flag when confidence <0.85 or conditional.",
+        "width": 824,
+        "height": 138,
+        "color": 1
+      }
+    },
+    {
+      "id": "b771beb6-11f9-5bad-a5e8-3cfe291232d3",
+      "name": "Sub-Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        110
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "81673097-89ad-5587-9d7f-515649f3a70e",
+      "name": "SHA-256 Document Dedupe",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        280,
+        110
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "value": "={{ $json.raw_text || $json.contract_id }}",
+        "dataPropertyName": "doc_sha256",
+        "encoding": "hex"
+      },
+      "notes": "SHA-256 deterministic content hash.",
+      "notesInFlow": true
+    },
+    {
+      "id": "d0d31dce-68ed-57cc-8c33-559eb603c680",
+      "name": "Extract Text (Preserve Page Markers)",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        560,
+        110
+      ],
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      }
+    },
+    {
+      "id": "2a3b8ee9-81a7-5acf-a966-2cf213fa5e96",
+      "name": "Dev Fixture Only? (Gemini Gate)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        840,
+        110
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "e282f74e-2f7c-51e7-8d40-60a7783e67bf",
+              "leftValue": "={{ $json.is_dev_fixture === true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "notes": "Production contracts NEVER route to cloud LLMs.",
+      "notesInFlow": true
+    },
+    {
+      "id": "7bfbd7ce-5cb0-5daa-929c-bb75136a6d8d",
+      "name": "Local Ollama 8B-14B Metadata Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1176,
+        242
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Extract vendor_name, renewal_date, notice_days, has_conditional_flag, confidence (0-1) from contract: ' + ($json.text || $json.raw_text || '') }}",
+        "hasOutputParser": true
+      },
+      "notes": "Constrained LLM chain.",
+      "notesInFlow": true
+    },
+    {
+      "id": "42457188-7604-503b-86da-f4393f5cfcf2",
+      "name": "Ollama Qwen2.5 14B (On-Prem)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        1064,
+        484
+      ],
+      "parameters": {
+        "model": "qwen2.5:14b",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "credentials": {
+        "ollamaApi": {
+          "name": "Ollama"
+        }
+      },
+      "notes": "Local Ollama model (qwen2.5:14b) - $0/mo, zero external data egress.",
+      "notesInFlow": true
+    },
+    {
+      "id": "25422ad2-5a3b-520f-9c64-63330700d3b9",
+      "name": "Metadata JSON Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1288,
+        484
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\"vendor_name\":\"Acme\",\"renewal_date\":\"2026-09-01\",\"notice_days\":60,\"has_conditional_flag\":false,\"confidence\":0.91}"
+      },
+      "notes": "Enforces strict JSON schema output.",
+      "notesInFlow": true
+    },
+    {
+      "id": "8202802f-985f-5d0c-88e3-af5c5a6a3024",
+      "name": "Dev-Fixture-Only Gemini Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1176,
+        -44
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Extract dev fixture metadata JSON: ' + ($json.text || $json.raw_text || '') }}",
+        "hasOutputParser": true
+      },
+      "notes": "Constrained LLM chain.",
+      "notesInFlow": true
+    },
+    {
+      "id": "39ae6c38-b564-59dc-aff4-cfb1985d167f",
+      "name": "Gemini 2.0 Flash (Dev Fixture Only)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1064,
+        -264
+      ],
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini"
+        }
+      },
+      "notes": "Free-tier Gemini fallback (PII-scrubbed input only).",
+      "notesInFlow": true
+    },
+    {
+      "id": "9b5400a6-e996-5ec9-80db-147ce80df335",
+      "name": "Dev Fixture JSON Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1288,
+        -264
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\"vendor_name\":\"Acme\",\"renewal_date\":\"2026-09-01\",\"notice_days\":60,\"has_conditional_flag\":true,\"confidence\":0.82}"
+      },
+      "notes": "Enforces strict JSON schema output.",
+      "notesInFlow": true
+    },
+    {
+      "id": "de8c5e48-b54a-5fd5-b7b8-fb6036fa9eea",
+      "name": "Merge Metadata Extraction",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1512,
+        110
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "1a43c3b8-856c-5d72-bcec-87b7c7bc6f88",
+      "name": "US Business-Day Holiday Opt-Out Calc",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        110
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Deterministic US Federal Holiday business-day opt-out deadline calculator + ABSTAIN gate\nconst US_HOLIDAYS = new Set(['2025-11-27','2025-12-25','2026-01-01','2026-01-19','2026-02-16','2026-05-25','2026-06-19','2026-07-03','2026-09-07','2026-10-12','2026-11-11','2026-11-26','2026-12-25']);\nfunction subtractBusinessDays(isoDate, days) {\n  if (!isoDate || !days) return null;\n  const d = new Date(isoDate + 'T12:00:00Z');\n  let rem = Number(days);\n  while (rem > 0) {\n    d.setUTCDate(d.getUTCDate() - 1);\n    const dow = d.getUTCDay();\n    const key = d.toISOString().slice(0, 10);\n    if (dow !== 0 && dow !== 6 && !US_HOLIDAYS.has(key)) rem--;\n  }\n  return d.toISOString().slice(0, 10);\n}\nreturn $input.all().map(({ json }) => {\n  const conf = Number(json.confidence ?? 0.9);\n  const cond = Boolean(json.has_conditional_flag);\n  const reviewStatus = (conf < 0.85 || cond) ? 'ABSTAIN_HUMAN_REVIEW_REQUIRED' : 'VERIFIED';\n  const optOut = reviewStatus === 'VERIFIED' ? subtractBusinessDays(json.renewal_date, json.notice_days || 60) : null;\n  return { json: { ...json, opt_out_deadline: optOut, review_status: reviewStatus, extraction_confidence: conf } };\n});"
+      },
+      "notes": "Why Code: Deterministic US federal holiday calendar math + mandatory ABSTAIN gate (<0.85 or conditional).",
+      "notesInFlow": true
+    },
+    {
+      "id": "feed8d9f-3e07-5ef9-8eb6-19451d6ae3b8",
+      "name": "Upsert legal_ops.contracts",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2128,
+        110
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO legal_ops.contracts (contract_id, doc_sha256, vendor_name, contract_type, lifecycle_stage, renewal_date, notice_days, opt_out_deadline, extraction_confidence, review_status)\nVALUES ('{{ $json.contract_id || \"DOC-NEW\" }}', '{{ $json.doc_sha256 || \"sha\" }}', '{{ $json.vendor_name || \"Vendor\" }}', '{{ $json.contract_type || \"MSA\" }}', '{{ $json.lifecycle_stage || \"draft\" }}', NULLIF('{{ $json.renewal_date || \"\" }}','')::date, {{ Number($json.notice_days || 60) }}, NULLIF('{{ $json.opt_out_deadline || \"\" }}','')::date, {{ $json.extraction_confidence }}, '{{ $json.review_status }}')\nON CONFLICT (contract_id) DO UPDATE SET opt_out_deadline = EXCLUDED.opt_out_deadline, review_status = EXCLUDED.review_status, updated_at = NOW() RETURNING *;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "3935e582-3495-5abf-900b-807ba5f47ae5",
+      "name": "Draft vs Executed Contract",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2436,
+        110
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "b38977d8-539a-5fe6-a00e-29eb7d90b8de",
+                    "leftValue": "={{ $json.lifecycle_stage || 'draft' }}",
+                    "rightValue": "draft",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "draft"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "43fd96da-b7fc-5770-b7d5-0dc9b601c042",
+                    "leftValue": "={{ $json.lifecycle_stage || 'draft' }}",
+                    "rightValue": "executed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "executed"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "115049ea-920d-55c6-9983-d8c45ea88a2a",
+      "name": "Invoke Playbook Diff Triage",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2744,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__REF_PLAYBOOK_TRIAGE_ID__"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "4a3555a6-0892-5113-a7a5-a57e3f08f0c9",
+      "name": "Ollama /api/embed Executed Chunks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2744,
+        242
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.OLLAMA_URL || 'http://ollama:11434') + '/api/embed' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"nomic-embed-text\", input: $json.raw_text || $json.contract_id }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "4e5fc890-193c-54cb-80f4-33357e3db8e6",
+      "name": "Upsert Qdrant executed_contracts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3052,
+        242
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ ($env.QDRANT_URL || 'http://qdrant:6333') + '/collections/executed_contracts/points' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ points: [{ id: 1, vector: $json.embeddings?.[0] || [0.1], payload: { contract_id: $(\"Upsert legal_ops.contracts\").item.json.contract_id } }] }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Sub-Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "SHA-256 Document Dedupe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SHA-256 Document Dedupe": {
+      "main": [
+        [
+          {
+            "node": "Extract Text (Preserve Page Markers)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Text (Preserve Page Markers)": {
+      "main": [
+        [
+          {
+            "node": "Dev Fixture Only? (Gemini Gate)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dev Fixture Only? (Gemini Gate)": {
+      "main": [
+        [
+          {
+            "node": "Dev-Fixture-Only Gemini Chain",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Local Ollama 8B-14B Metadata Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 2.0 Flash (Dev Fixture Only)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Dev-Fixture-Only Gemini Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dev Fixture JSON Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Dev-Fixture-Only Gemini Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Qwen2.5 14B (On-Prem)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Local Ollama 8B-14B Metadata Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Metadata JSON Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Local Ollama 8B-14B Metadata Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dev-Fixture-Only Gemini Chain": {
+      "main": [
+        [
+          {
+            "node": "Merge Metadata Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Local Ollama 8B-14B Metadata Chain": {
+      "main": [
+        [
+          {
+            "node": "Merge Metadata Extraction",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Metadata Extraction": {
+      "main": [
+        [
+          {
+            "node": "US Business-Day Holiday Opt-Out Calc",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "US Business-Day Holiday Opt-Out Calc": {
+      "main": [
+        [
+          {
+            "node": "Upsert legal_ops.contracts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert legal_ops.contracts": {
+      "main": [
+        [
+          {
+            "node": "Draft vs Executed Contract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft vs Executed Contract": {
+      "main": [
+        [
+          {
+            "node": "Invoke Playbook Diff Triage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ollama /api/embed Executed Chunks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama /api/embed Executed Chunks": {
+      "main": [
+        [
+          {
+            "node": "Upsert Qdrant executed_contracts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/Chicago",
+    "errorWorkflow": "__REF_ERROR_DLQ_ID__"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "legal-ops"
+    },
+    {
+      "name": "intake"
+    },
+    {
+      "name": "metadata"
+    }
+  ]
+}

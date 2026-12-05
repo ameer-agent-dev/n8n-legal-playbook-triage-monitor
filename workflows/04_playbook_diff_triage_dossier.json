@@ -1,0 +1,614 @@
+{
+  "name": "Legal Ops: Playbook Diff Triage & PDF Dossier",
+  "description": "Page/section chunker + conditional keyword scanner -> SplitInBatches(10) -> Ollama embed + Qdrant legal_playbook -> Delta Classification ONLY (ZERO redlining) -> Gotenberg Attorney Dossier -> Archive & Counsel Alert.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "fa1a3c6b-6ce1-5f46-8d00-66c146cf9404",
+      "name": "Note 1: Legal Ops: Playbook Diff Triage & PD",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -602
+      ],
+      "parameters": {
+        "content": "## Legal Ops: Playbook Diff Triage & PDF Dossier\nSection Chunker + Conditional Scanner -> SplitInBatches(10) -> Qdrant Playbook RAG -> Classification ONLY (Zero Redlining) -> Gotenberg Dossier",
+        "width": 2676,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "2b0aa25e-2060-5b8e-9d73-4f13df06c9ea",
+      "name": "Note 2: 1. Section Chunker & Batch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -446
+      ],
+      "parameters": {
+        "content": "### 1. Section Chunker & Batch\nFlags 'notwithstanding' / 'Exhibit' | SplitInBatches(10)",
+        "width": 768,
+        "height": 112,
+        "color": 5
+      }
+    },
+    {
+      "id": "aedcfdd7-3fb8-52cb-8a78-32ed6c92f802",
+      "name": "Note 3: 2. Playbook RAG & Delta Triage",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        824,
+        -446
+      ],
+      "parameters": {
+        "content": "### 2. Playbook RAG & Delta Triage\nQdrant legal_playbook -> Severity 1-5 + [Page|Section] citation",
+        "width": 1496,
+        "height": 112,
+        "color": 4
+      }
+    },
+    {
+      "id": "6b5489be-956f-55cb-8f28-c1afc4cf9ff1",
+      "name": "Note 4: 3. Archive & Alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        -446
+      ],
+      "parameters": {
+        "content": "### 3. Archive & Alert\nArchive Adapter + Counsel Alert",
+        "width": 216,
+        "height": 112,
+        "color": 6
+      }
+    },
+    {
+      "id": "ef68e441-c5ae-5e14-8edb-68de202e365e",
+      "name": "Note 5: GC Guardrail: ZERO Autonomous Drafti",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        524
+      ],
+      "parameters": {
+        "content": "### GC Guardrail: ZERO Autonomous Drafting\nLLM outputs delta severity, confidence, and citation only. Attorneys perform all redlining.",
+        "width": 880,
+        "height": 138,
+        "color": 3
+      }
+    },
+    {
+      "id": "cc8d38bc-0b69-522f-ace6-9f7dd7435b77",
+      "name": "Sub-Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        110
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "5230db11-b11d-5930-b334-199911af4614",
+      "name": "Section Chunker & Conditional Scanner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        110
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Splits draft by [Page | Section] and flags buried conditional language\nconst COND_KEYS = ['notwithstanding', 'subject to', 'exhibit', 'schedule'];\nconst d = $input.first()?.json || {};\nconst text = String(d.raw_text || '[Page 1 | Section 4.2] Liability cap subject to Exhibit B.');\nconst sections = text.split(/(?=\\[Page\\s+\\d+)/g).filter(Boolean);\nreturn sections.map((sec, idx) => {\n  const lower = sec.toLowerCase();\n  const hits = COND_KEYS.filter(k => lower.includes(k));\n  const citeMatch = sec.match(/\\[Page\\s+\\d+\\s*\\|[^\\]]+\\]/);\n  return {\n    json: {\n      contract_id: d.contract_id || 'DRAFT-001',\n      contract_type: d.contract_type || 'MSA',\n      clause_type: lower.includes('indemn') ? 'indemnity' : (lower.includes('renew') ? 'auto_renewal' : 'liability'),\n      page_section_citation: citeMatch ? citeMatch[0] : `[Page ${idx + 1} | Section ${idx + 1}]`,\n      conditional_triggers: hits,\n      chunk_text: sec.trim()\n    }\n  };\n});"
+      },
+      "notes": "Why Code: Page/section-aware chunking + deterministic conditional-clause keyword scan.",
+      "notesInFlow": true
+    },
+    {
+      "id": "11dd29b6-7fa9-58a6-96f3-54f44ffb6fdb",
+      "name": "Batch Clauses (10)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        560,
+        110
+      ],
+      "parameters": {
+        "batchSize": 10,
+        "options": {}
+      },
+      "notes": "Batch loop (size=10); main[0] Done -> Limit 1.",
+      "notesInFlow": true
+    },
+    {
+      "id": "6da70982-cbc3-5a62-acab-bb01aa027805",
+      "name": "Limit 1 (All Clauses Triaged)",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        840,
+        -198
+      ],
+      "parameters": {
+        "maxItems": 1
+      },
+      "notes": "Collapse SplitInBatches done output to 1 item.",
+      "notesInFlow": true
+    },
+    {
+      "id": "2136c088-6c0b-5532-8907-592dea5076b1",
+      "name": "Fetch All Triage Findings",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1176,
+        -198
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM legal_ops.clause_triage_findings WHERE contract_id = '{{ $('Sub-Workflow Trigger').item.json.contract_id }}' ORDER BY severity DESC;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "538997d8-d822-5817-96fc-0225307e1991",
+      "name": "Build Attorney Playbook Diff Dossier HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1512,
+        -198
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const rows = $input.all().map(x => x.json);\nconst html = `<html><body style=\"font-family:Georgia,serif;padding:24px\">\n<h1>Legal Ops — Playbook Diff Triage Dossier</h1>\n<p style=\"background:#fef3c7;padding:10px;border-left:4px solid #d97706\"><strong>MANDATORY ATTORNEY SIGN-OFF REQUIRED:</strong> Delta classification only. Zero autonomous redlining performed.</p>\n<pre>${JSON.stringify(rows, null, 2)}</pre>\n</body></html>`;\nreturn [{ json: { html, contract_id: rows[0]?.contract_id || 'DRAFT-001', mode: 'archive', recipient_email: 'legal-counsel@legalops.local', subject: 'Playbook Diff Dossier Ready for Attorney Review' } }];"
+      },
+      "notes": "Why Code: Builds mandatory Attorney Sign-Off Checklist HTML dossier.",
+      "notesInFlow": true,
+      "executeOnce": true
+    },
+    {
+      "id": "e414dd14-a0a1-581d-943f-4c844f83c353",
+      "name": "Convert Dossier to index.html",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        1820,
+        -198
+      ],
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "html",
+        "options": {
+          "fileName": "index.html"
+        }
+      }
+    },
+    {
+      "id": "da122af0-2379-505f-8029-d4cab7a17cc9",
+      "name": "Gotenberg Dossier PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2128,
+        -198
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.GOTENBERG_URL || 'http://gotenberg:3000') + '/forms/chromium/convert/html' }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "533de2ed-a2c1-5180-b1c3-9ab9217a45c6",
+      "name": "Archive Dossier",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2436,
+        -286
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__REF_INGRESS_ARCHIVE_ID__"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "fdbac276-57c0-596c-8f5b-65cee93ca49e",
+      "name": "Alert Internal Counsel",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2436,
+        -110
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__REF_COUNSEL_ALERT_ID__"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "7045a969-bae4-5217-b3c0-ee8ad8d67171",
+      "name": "Ollama /api/embed Clause",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        840,
+        110
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.OLLAMA_URL || 'http://ollama:11434') + '/api/embed' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: \"nomic-embed-text\", input: $json.chunk_text }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "1e1136db-b2b4-5cdf-86d4-0ef37b5a5bca",
+      "name": "Query Qdrant legal_playbook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1148,
+        110
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.QDRANT_URL || 'http://qdrant:6333') + '/collections/legal_playbook/points/search' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ vector: $json.embeddings?.[0] || [0.1], limit: 3, filter: { must: [{ key: \"clause_type\", match: { value: $(\"Batch Clauses (10)\").item.json.clause_type } }] } }) }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "ed3cde3b-e00e-508b-92e9-b222e1bf664e",
+      "name": "Merge Clause + Playbook Gold Standard",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1456,
+        110
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "f3b77bcc-4d82-5851-bc0c-a7f5087b3a4d",
+      "name": "Delta Classification ONLY (Zero Drafting)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1792,
+        110
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ 'Classify delta vs playbook ONLY (NO drafting/redlining). Emit severity 1-5, confidence, exact citation, abstain flag: ' + JSON.stringify($json) }}",
+        "hasOutputParser": true
+      },
+      "notes": "GC Guardrail: Strictly classification only — ZERO autonomous redlining.",
+      "notesInFlow": true
+    },
+    {
+      "id": "97d72712-e06c-5158-b7dc-dd8cd99455b4",
+      "name": "Ollama Qwen2.5 14B (Classifier)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        352
+      ],
+      "parameters": {
+        "model": "qwen2.5:14b",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "credentials": {
+        "ollamaApi": {
+          "name": "Ollama"
+        }
+      },
+      "notes": "Local Ollama model (qwen2.5:14b) - $0/mo, zero external data egress.",
+      "notesInFlow": true
+    },
+    {
+      "id": "8ba89a09-b92a-53e1-8c8d-7b36826bfdaa",
+      "name": "Delta Classification Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1904,
+        352
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\"severity\":4,\"confidence\":0.91,\"abstain_flag\":false,\"delta_summary\":\"Liability cap reduced below 12-month fees.\"}"
+      },
+      "notes": "Enforces strict JSON schema output.",
+      "notesInFlow": true
+    },
+    {
+      "id": "9be13b2d-de6e-584a-8d45-efbba5bd2a9b",
+      "name": "Insert Clause Triage Finding",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2128,
+        110
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO legal_ops.clause_triage_findings (contract_id, clause_type, page_section_citation, severity, confidence, abstain_flag, delta_summary)\nVALUES ('{{ $('Batch Clauses (10)').item.json.contract_id }}', '{{ $('Batch Clauses (10)').item.json.clause_type }}', '{{ $('Batch Clauses (10)').item.json.page_section_citation }}', {{ Number($json.severity || 3) }}, {{ Number($json.confidence || 0.85) }}, {{ Boolean($json.abstain_flag) }}, '{{ ($json.delta_summary || \"\").replace(/'/g, \"''\") }}');",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Sub-Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Section Chunker & Conditional Scanner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Section Chunker & Conditional Scanner": {
+      "main": [
+        [
+          {
+            "node": "Batch Clauses (10)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batch Clauses (10)": {
+      "main": [
+        [
+          {
+            "node": "Limit 1 (All Clauses Triaged)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ollama /api/embed Clause",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Clause + Playbook Gold Standard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit 1 (All Clauses Triaged)": {
+      "main": [
+        [
+          {
+            "node": "Fetch All Triage Findings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch All Triage Findings": {
+      "main": [
+        [
+          {
+            "node": "Build Attorney Playbook Diff Dossier HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Attorney Playbook Diff Dossier HTML": {
+      "main": [
+        [
+          {
+            "node": "Convert Dossier to index.html",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Dossier to index.html": {
+      "main": [
+        [
+          {
+            "node": "Gotenberg Dossier PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gotenberg Dossier PDF": {
+      "main": [
+        [
+          {
+            "node": "Archive Dossier",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert Internal Counsel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama /api/embed Clause": {
+      "main": [
+        [
+          {
+            "node": "Query Qdrant legal_playbook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Qdrant legal_playbook": {
+      "main": [
+        [
+          {
+            "node": "Merge Clause + Playbook Gold Standard",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Clause + Playbook Gold Standard": {
+      "main": [
+        [
+          {
+            "node": "Delta Classification ONLY (Zero Drafting)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delta Classification ONLY (Zero Drafting)": {
+      "main": [
+        [
+          {
+            "node": "Insert Clause Triage Finding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Clause Triage Finding": {
+      "main": [
+        [
+          {
+            "node": "Batch Clauses (10)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Qwen2.5 14B (Classifier)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Delta Classification ONLY (Zero Drafting)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delta Classification Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Delta Classification ONLY (Zero Drafting)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/Chicago",
+    "errorWorkflow": "__REF_ERROR_DLQ_ID__"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "legal-ops"
+    },
+    {
+      "name": "playbook-triage"
+    },
+    {
+      "name": "gotenberg"
+    }
+  ]
+}

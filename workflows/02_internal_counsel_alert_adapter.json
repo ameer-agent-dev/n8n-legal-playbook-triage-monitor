@@ -1,0 +1,281 @@
+{
+  "name": "Legal Ops: Internal Counsel Notification Adapter",
+  "description": "1-Node Swappable Notification Adapter (Local Sink/Mailpit <-> MS Teams/Outlook) with HARD internal-domain firewall blocking external vendor emails.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "02cd707e-d1f6-52bc-9de8-a9ad1b37c12e",
+      "name": "Note 1: Legal Ops: Internal Counsel Notifica",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -316
+      ],
+      "parameters": {
+        "content": "## Legal Ops: Internal Counsel Notification Adapter — Hard Internal-Domain Firewall\nEnforces ALLOWED_INTERNAL_DOMAIN before Local Sink/Mailpit (<-> MS Teams/Outlook) egress",
+        "width": 1276,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "80f5ba16-5752-5bd7-90da-3d2d7397ff0b",
+      "name": "Note 2: 1. Hard Domain Firewall",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -160
+      ],
+      "parameters": {
+        "content": "### 1. Hard Domain Firewall\nBlocks all non-internal recipient domains",
+        "width": 544,
+        "height": 112,
+        "color": 3
+      }
+    },
+    {
+      "id": "17d622a9-0cc2-52cd-833a-7941861efa8d",
+      "name": "Note 3: 2. Swappable Internal Egress",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        684,
+        -160
+      ],
+      "parameters": {
+        "content": "### 2. Swappable Internal Egress\nLocal Staging Sink/Mailpit <-> MS Teams/Outlook",
+        "width": 544,
+        "height": 112,
+        "color": 6
+      }
+    },
+    {
+      "id": "437c2dc3-9028-5aa6-983a-b1393ed6acfe",
+      "name": "Note 4: CISO & GC Security Boundary",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        320,
+        480
+      ],
+      "parameters": {
+        "content": "### CISO & GC Security Boundary\nExternal vendor recipients immediately trigger DB audit + Stop and Error; zero autonomous vendor contact.",
+        "width": 908,
+        "height": 138,
+        "color": 3
+      }
+    },
+    {
+      "id": "4d939b68-39e2-5b47-b452-bc1c131a7277",
+      "name": "Sub-Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        110
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "8ec7fe6b-8bfd-5257-befe-f5a53d3a7ba5",
+      "name": "Hard Guardrail: Internal Domain Only?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        336,
+        110
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "1e7a923c-f3c0-5bcf-af32-34d760550e1d",
+              "leftValue": "={{ String($json.recipient_email || 'legal-counsel@legalops.local').toLowerCase().endsWith('@' + ($env.ALLOWED_INTERNAL_DOMAIN || 'legalops.local')) }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "notes": "CISO hard block: prevents accidental outbound email to external vendors.",
+      "notesInFlow": true
+    },
+    {
+      "id": "cba93c74-895b-57fc-ad11-783ee05d0803",
+      "name": "Log Blocked External Attempt",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        700,
+        308
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO legal_ops.workflow_dead_letters (workflow_name, failed_node, redacted_error) VALUES ('Internal Counsel Notification Adapter', 'Domain Guardrail', 'BLOCKED external recipient domain');",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "16a42a3f-f666-5940-bf62-a5e45c32bdcf",
+      "name": "Stop: External Vendor Email Blocked",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1036,
+        308
+      ],
+      "parameters": {
+        "errorMessage": "SECURITY BLOCK: Outbound email restricted to approved internal domain only."
+      },
+      "notes": "Halts execution and triggers shared DLQ workflow.",
+      "notesInFlow": true
+    },
+    {
+      "id": "e181a467-345d-57e6-a266-bf6ac0eab594",
+      "name": "Post Counsel Alert (Swap: MS Teams)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        700,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ALERT_WEBHOOK_URL || 'http://alert-webhook-sink:8080/hooks/legal' }}",
+        "options": {
+          "timeout": 30000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ channel: \"#legal-triage\", message: $json.message || \"Legal triage update\" }) }}"
+      },
+      "notes": "1-Node Swap: Local Staging Sink <-> MS Teams.",
+      "notesInFlow": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "1d6c813f-1f2b-5ecb-a6eb-0324ba1431fc",
+      "name": "Email Internal Counsel (Swap: Outlook)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1036,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'automation@local.test' }}",
+        "toEmail": "={{ $json.recipient_email || 'legal-counsel@legalops.local' }}",
+        "subject": "={{ $json.subject || '[Legal Ops] Triage Notification' }}",
+        "html": "={{ $json.html || '<p>' + ($json.message || '') + '</p>' }}",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "name": "SMTP"
+        }
+      },
+      "notes": "1-Node Swap: Mailpit SMTP <-> M365 Outlook.",
+      "notesInFlow": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Sub-Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "Hard Guardrail: Internal Domain Only?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hard Guardrail: Internal Domain Only?": {
+      "main": [
+        [
+          {
+            "node": "Post Counsel Alert (Swap: MS Teams)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Blocked External Attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Counsel Alert (Swap: MS Teams)": {
+      "main": [
+        [
+          {
+            "node": "Email Internal Counsel (Swap: Outlook)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Blocked External Attempt": {
+      "main": [
+        [
+          {
+            "node": "Stop: External Vendor Email Blocked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/Chicago",
+    "errorWorkflow": "__REF_ERROR_DLQ_ID__"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "legal-ops"
+    },
+    {
+      "name": "adapter"
+    },
+    {
+      "name": "security"
+    }
+  ]
+}

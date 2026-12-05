@@ -1,0 +1,5 @@
+{
+  "recipient_email": "counsel@external-vendor.com",
+  "subject": "Should be blocked by Internal Counsel Notification Adapter",
+  "expected_result": "SECURITY_BLOCK_STOP_AND_ERROR"
+}

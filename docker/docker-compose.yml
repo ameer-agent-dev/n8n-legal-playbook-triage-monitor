@@ -1,0 +1,68 @@
+services:
+  postgres:
+    image: postgres:16.8-alpine
+    container_name: legal-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-legal_ops_db}
+      POSTGRES_USER: ${POSTGRES_USER:-legal_ops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-legal_local_pass}
+    ports:
+      - "5435:5432"
+    volumes:
+      - ../sql/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+      - ../sql/002_seed_dev.sql:/docker-entrypoint-initdb.d/002_seed_dev.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-legal_ops} -d ${POSTGRES_DB:-legal_ops_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    container_name: legal-qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - legal_qdrant_data:/qdrant/storage
+
+  gotenberg:
+    image: gotenberg/gotenberg:8.17.3
+    container_name: legal-gotenberg
+    ports:
+      - "3003:3000"
+
+  mailpit:
+    image: axllent/mailpit:v1.21.8
+    container_name: legal-mailpit
+    ports:
+      - "1028:1025"
+      - "8028:8025"
+
+  minio:
+    image: coollabsio/minio:RELEASE.2025-10-15T17-29-55Z
+    container_name: legal-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin_local}
+    ports:
+      - "9002:9000"
+      - "9003:9001"
+
+  ollama:
+    image: ollama/ollama:0.5.7
+    container_name: legal-ollama
+    ports:
+      - "11436:11434"
+    volumes:
+      - legal_ollama_models:/root/.ollama
+
+  alert-webhook-sink:
+    image: mendhak/http-https-echo:35
+    container_name: legal-alert-sink
+    ports:
+      - "8083:8080"
+
+volumes:
+  legal_qdrant_data:
+  legal_ollama_models:

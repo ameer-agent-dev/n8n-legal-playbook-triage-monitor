@@ -1,0 +1,14 @@
+{
+  "contract_id": "MSA-DRAFT-2025-88",
+  "vendor_name": "B2B Data Feeds LLC",
+  "contract_type": "MSA",
+  "lifecycle_stage": "draft",
+  "is_dev_fixture": true,
+  "raw_text": "[Page 1 | Section 2.1] Auto-Renewal: Unless terminated 60 business days prior to Term end, Agreement renews for 24 months. [Page 4 | Section 8.3] Notwithstanding anything to the contrary in Section 8.1, Vendor liability is capped at 3 months of fees, subject to Exhibit B Data Processing Addendum.",
+  "expected_conditional_triggers": [
+    "notwithstanding",
+    "subject to",
+    "exhibit"
+  ],
+  "expected_review_status": "ABSTAIN_HUMAN_REVIEW_REQUIRED"
+}

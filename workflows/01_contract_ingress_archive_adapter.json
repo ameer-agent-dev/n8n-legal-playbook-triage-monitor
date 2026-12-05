@@ -1,0 +1,362 @@
+{
+  "name": "Legal Ops: Contract Ingress & Archive Adapter",
+  "description": "1-Node Swappable Document Adapter (Paperless-ngx/MinIO <-> SharePoint) handling contract ingress and Gotenberg dossier archiving.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "c4889432-2a1f-5bb8-a773-e51e8789eab5",
+      "name": "Note 1: Legal Ops: Contract Ingress & Archiv",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -316
+      ],
+      "parameters": {
+        "content": "## Legal Ops: Contract Ingress & Archive Adapter — Zero-Cloud-CLM Boundary\n1-Node Swap: Paperless-ngx/MinIO <-> Microsoft SharePoint | Normalizes ingress & archives attorney dossiers",
+        "width": 1472,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "ecfbdb5f-9c53-5da9-9eb6-7da6bc38996d",
+      "name": "Note 2: 1. Dual Ingress & Router",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -160
+      ],
+      "parameters": {
+        "content": "### 1. Dual Ingress & Router\nWebhook ingress vs sub-workflow archive",
+        "width": 768,
+        "height": 112,
+        "color": 5
+      }
+    },
+    {
+      "id": "0514b7b9-d955-5e51-87d8-8b06dec5adac",
+      "name": "Note 3: 2. Swappable Storage & Handoff",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        -160
+      ],
+      "parameters": {
+        "content": "### 2. Swappable Storage & Handoff\nMinIO <-> SharePoint | Handoff to Intake",
+        "width": 544,
+        "height": 112,
+        "color": 6
+      }
+    },
+    {
+      "id": "dc08da5f-6188-5191-999d-475483600b61",
+      "name": "Note 4: 1-Node Enterprise Swap",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        436
+      ],
+      "parameters": {
+        "content": "### 1-Node Enterprise Swap\nSwap Paperless-ngx/MinIO nodes for native SharePoint Trigger & Upload; downstream legal logic unchanged.",
+        "width": 1104,
+        "height": 138,
+        "color": 6
+      }
+    },
+    {
+      "id": "d0d38be5-1466-577e-8257-50e8b5cae972",
+      "name": "Ingress Webhook (Swap: SharePoint)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "legal/doc-ingress",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "notes": "1-Node Swap: Paperless-ngx/MinIO <-> SharePoint trigger.",
+      "notesInFlow": true,
+      "webhookId": "d763fdbe-9e62-59ba-af0e-bbefbfeb733c"
+    },
+    {
+      "id": "12c22e12-de95-521a-9178-5615aa696074",
+      "name": "Sub-Workflow Archive Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        264
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "1787407d-b422-5c4e-9a98-89565687bfdf",
+      "name": "Unify Ingress & Archive",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        280,
+        132
+      ],
+      "parameters": {
+        "mode": "append"
+      }
+    },
+    {
+      "id": "e3e593c8-2551-5d35-bfe3-814b645b6a95",
+      "name": "Mode: Ingress vs Archive",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        560,
+        132
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "1a7e94f0-98ef-55f2-9091-911dd801bb76",
+                    "leftValue": "={{ $json.mode || 'ingress' }}",
+                    "rightValue": "ingress",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ingress"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "ff76af29-7458-5455-9229-ddbd927d74d0",
+                    "leftValue": "={{ $json.mode || 'ingress' }}",
+                    "rightValue": "archive",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "archive"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "16430465-ab6e-57d7-959d-91dcd86101ab",
+      "name": "Build Canonical Doc Envelope",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ca77e7f-d3a1-5fe5-bbfd-af37eb903f5b",
+              "name": "contract_id",
+              "value": "={{ $json.body?.contract_id || $json.contract_id || 'DRAFT-NEW' }}",
+              "type": "string"
+            },
+            {
+              "id": "3b444891-7fba-5304-bccb-7aba81a70e92",
+              "name": "vendor_name",
+              "value": "={{ $json.body?.vendor_name || $json.vendor_name || 'Vendor' }}",
+              "type": "string"
+            },
+            {
+              "id": "da02035e-772b-500a-b494-88b8c6f5f0a1",
+              "name": "contract_type",
+              "value": "={{ $json.body?.contract_type || 'MSA' }}",
+              "type": "string"
+            },
+            {
+              "id": "33f12ca4-3abc-53ae-8d31-56b506b8f299",
+              "name": "lifecycle_stage",
+              "value": "={{ $json.body?.lifecycle_stage || 'draft' }}",
+              "type": "string"
+            },
+            {
+              "id": "77647e7c-9928-5b7c-bda5-f19fdb225991",
+              "name": "is_dev_fixture",
+              "value": "={{ Boolean($json.body?.is_dev_fixture) }}",
+              "type": "string"
+            },
+            {
+              "id": "1a89e14d-2e10-5cc1-a637-4dc94d0fb4f8",
+              "name": "raw_text",
+              "value": "={{ $json.body?.raw_text || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c3988673-8757-5b66-97ac-6fa941164022",
+      "name": "Invoke Contract Intake & Metadata",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1232,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__REF_INTAKE_METADATA_ID__"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "bdaf67c9-50bf-5429-84ef-b08b1a8a6b9d",
+      "name": "Upload Dossier (Swap: SharePoint)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        264
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ ($env.MINIO_ENDPOINT || 'http://minio:9000') + '/legal-dossiers/' + ($json.contract_id || 'dossier') + '.pdf' }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "notes": "1-Node Swap: MinIO/Paperless-ngx <-> SharePoint Upload File.",
+      "notesInFlow": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Ingress Webhook (Swap: SharePoint)": {
+      "main": [
+        [
+          {
+            "node": "Unify Ingress & Archive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sub-Workflow Archive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Unify Ingress & Archive",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Unify Ingress & Archive": {
+      "main": [
+        [
+          {
+            "node": "Mode: Ingress vs Archive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mode: Ingress vs Archive": {
+      "main": [
+        [
+          {
+            "node": "Build Canonical Doc Envelope",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload Dossier (Swap: SharePoint)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Canonical Doc Envelope": {
+      "main": [
+        [
+          {
+            "node": "Invoke Contract Intake & Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/Chicago",
+    "errorWorkflow": "__REF_ERROR_DLQ_ID__"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "legal-ops"
+    },
+    {
+      "name": "adapter"
+    },
+    {
+      "name": "subworkflow"
+    }
+  ]
+}

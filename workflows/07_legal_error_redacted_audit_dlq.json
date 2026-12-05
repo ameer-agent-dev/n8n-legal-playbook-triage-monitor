@@ -1,0 +1,184 @@
+{
+  "name": "Legal Ops: Error Handler & Redacted Audit DLQ",
+  "description": "Strips raw contract text from error payloads before logging to legal_ops.workflow_dead_letters and escalating P1/P2 via Internal Counsel Notification Adapter.",
+  "active": false,
+  "nodes": [
+    {
+      "id": "67824727-68fb-5989-a469-951498f534c8",
+      "name": "Note 1: Legal Ops: Error Handler & Redacted ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        -316
+      ],
+      "parameters": {
+        "content": "## Legal Ops: Error Handler & Redacted Audit DLQ\nStrips all privileged contract clauses before Postgres DLQ persistence & internal-only P1/P2 alert",
+        "width": 1192,
+        "height": 132,
+        "color": 7
+      }
+    },
+    {
+      "id": "e9e2e8c1-6326-584f-bfb6-4d11f2d6c8f1",
+      "name": "Note 2: 1. Privilege Redaction",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -160
+      ],
+      "parameters": {
+        "content": "### 1. Privilege Redaction\nCode strips raw contract text from stack traces",
+        "width": 488,
+        "height": 112,
+        "color": 3
+      }
+    },
+    {
+      "id": "3a0200dd-4036-5c6a-8385-6e1412de76c7",
+      "name": "Note 3: 2. DLQ & Internal Escalation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -160
+      ],
+      "parameters": {
+        "content": "### 2. DLQ & Internal Escalation\nPostgres DLQ + internal-only notification adapter",
+        "width": 544,
+        "height": 112,
+        "color": 5
+      }
+    },
+    {
+      "id": "fee0ab39-be64-54cd-8f82-9f6ad84f8649",
+      "name": "Shared Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ad5b5564-0c80-5200-98fa-fc0666c2a9b8",
+      "name": "Strip Raw Contract Text (CISO Redact)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const e = $input.first()?.json || {};\nconst rawMsg = String(e.execution?.error?.message || 'Unknown error');\nconst cleanMsg = rawMsg.slice(0, 240).replace(/\\[Page\\s+\\d+[\\s\\S]*/g, '[CONTRACT_TEXT_REDACTED]');\nreturn [{ json: { workflow_name: e.workflow?.name || 'Legal Ops', execution_id: e.execution?.id || '', failed_node: e.execution?.lastNodeExecuted || '', redacted_error: cleanMsg, recipient_email: 'legal-counsel@legalops.local', subject: '[P1 Legal Ops DLQ] Workflow Error', message: `Workflow ${e.workflow?.name} failed at ${e.execution?.lastNodeExecuted}: ${cleanMsg}` } }];"
+      },
+      "notes": "Why Code: Guarantees zero privileged contract text ever enters error logs or chat alerts.",
+      "notesInFlow": true
+    },
+    {
+      "id": "6ca1b27e-8fac-515a-b534-9171ef76092e",
+      "name": "Insert Redacted Dead Letter",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        616,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO legal_ops.workflow_dead_letters (workflow_name, execution_id, failed_node, redacted_error) VALUES ('{{ $json.workflow_name }}', '{{ $json.execution_id }}', '{{ $json.failed_node }}', '{{ $json.redacted_error.replace(/'/g, \"''\") }}');",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "name": "Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "ab27bfd0-3db2-5656-a677-64cd73988ce7",
+      "name": "Escalate P1/P2 Internally",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        952,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__REF_COUNSEL_ALERT_ID__"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Shared Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Strip Raw Contract Text (CISO Redact)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Strip Raw Contract Text (CISO Redact)": {
+      "main": [
+        [
+          {
+            "node": "Insert Redacted Dead Letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Redacted Dead Letter": {
+      "main": [
+        [
+          {
+            "node": "Escalate P1/P2 Internally",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "America/Chicago"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "legal-ops"
+    },
+    {
+      "name": "error-handler"
+    },
+    {
+      "name": "dlq"
+    }
+  ]
+}

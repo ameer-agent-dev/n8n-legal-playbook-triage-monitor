@@ -1,0 +1,761 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://github.com/ameer-agent-dev",
+  "elements": [
+    {
+      "id": "bacfc7df7d9e5260",
+      "type": "text",
+      "x": 60,
+      "y": 36,
+      "width": 1560,
+      "height": 42,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "On-Premise Legal Playbook Triage & Regulatory Drift Monitor",
+      "fontSize": 30,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "id": "2c4f80c933225071",
+      "type": "text",
+      "x": 60,
+      "y": 84,
+      "width": 1560,
+      "height": 28,
+      "angle": 0,
+      "strokeColor": "#475569",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "7 Modular Self-Hosted n8n Workflows | Zero Cloud CLM | Zero Autonomous Redlining | Qdrant Playbook RAG & Federal Register API",
+      "fontSize": 17,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top"
+    },
+    {
+      "id": "82b5022aa0645d65",
+      "type": "rectangle",
+      "x": 60,
+      "y": 170,
+      "width": 370,
+      "height": 132,
+      "angle": 0,
+      "strokeColor": "#7C3AED",
+      "backgroundColor": "#F3E8FF",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "adapter",
+        "tag": "1-NODE SWAP",
+        "title": "01. Contract Ingress & Archive",
+        "body": "1-Node Swap:\nPaperless-ngx/MinIO <-> SharePoint"
+      }
+    },
+    {
+      "id": "fa79d0a9fe35597f",
+      "type": "text",
+      "x": 76,
+      "y": 188,
+      "width": 338,
+      "height": 104,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "01. Contract Ingress & Archive\n1-Node Swap:\nPaperless-ngx/MinIO <-> SharePoint",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "82b5022aa0645d65"
+    },
+    {
+      "id": "c134a0f256805eb7",
+      "type": "rectangle",
+      "x": 590,
+      "y": 170,
+      "width": 390,
+      "height": 132,
+      "angle": 0,
+      "strokeColor": "#0284C7",
+      "backgroundColor": "#E0F2FE",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "wf",
+        "tag": "WORKFLOW",
+        "title": "03. Intake & Metadata Capture",
+        "body": "SHA-256 Dedupe + Local Ollama 14B\nUS Holiday Opt-Out + ABSTAIN Gate"
+      }
+    },
+    {
+      "id": "6a9c3f3ac36358f5",
+      "type": "text",
+      "x": 606,
+      "y": 188,
+      "width": 358,
+      "height": 104,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "03. Intake & Metadata Capture\nSHA-256 Dedupe + Local Ollama 14B\nUS Holiday Opt-Out + ABSTAIN Gate",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "c134a0f256805eb7"
+    },
+    {
+      "id": "eb05aa45e8165a29",
+      "type": "rectangle",
+      "x": 1140,
+      "y": 170,
+      "width": 430,
+      "height": 132,
+      "angle": 0,
+      "strokeColor": "#D97706",
+      "backgroundColor": "#FEF3C7",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "guard",
+        "tag": "GUARDRAIL / HITL",
+        "title": "04. Playbook Diff & PDF Dossier",
+        "body": "Conditional Scanner + Qdrant RAG\nClassification ONLY -> Gotenberg PDF"
+      }
+    },
+    {
+      "id": "aee2badb825850ce",
+      "type": "text",
+      "x": 1156,
+      "y": 188,
+      "width": 398,
+      "height": 104,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "04. Playbook Diff & PDF Dossier\nConditional Scanner + Qdrant RAG\nClassification ONLY -> Gotenberg PDF",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "eb05aa45e8165a29"
+    },
+    {
+      "id": "bd142bdc62155158",
+      "type": "rectangle",
+      "x": 60,
+      "y": 446,
+      "width": 370,
+      "height": 132,
+      "angle": 0,
+      "strokeColor": "#0284C7",
+      "backgroundColor": "#E0F2FE",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "wf",
+        "tag": "WORKFLOW",
+        "title": "05. Auto-Renewal Sentinel",
+        "body": "Weekday 07:30 CT | 90/60/30 BD\n+ ABSTAIN Unverified Dates"
+      }
+    },
+    {
+      "id": "db4eb51336e55d98",
+      "type": "text",
+      "x": 76,
+      "y": 464,
+      "width": 338,
+      "height": 104,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "05. Auto-Renewal Sentinel\nWeekday 07:30 CT | 90/60/30 BD\n+ ABSTAIN Unverified Dates",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "bd142bdc62155158"
+    },
+    {
+      "id": "4df7107694a85761",
+      "type": "rectangle",
+      "x": 590,
+      "y": 446,
+      "width": 390,
+      "height": 132,
+      "angle": 0,
+      "strokeColor": "#0284C7",
+      "backgroundColor": "#E0F2FE",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "wf",
+        "tag": "WORKFLOW",
+        "title": "06. Federal Register Monitor",
+        "body": "FinCEN/CFPB/FTC/Treasury Paginated\nRemove Dupes -> Qdrant >=0.74"
+      }
+    },
+    {
+      "id": "7cccad8e707f5ec0",
+      "type": "text",
+      "x": 606,
+      "y": 464,
+      "width": 358,
+      "height": 104,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "06. Federal Register Monitor\nFinCEN/CFPB/FTC/Treasury Paginated\nRemove Dupes -> Qdrant >=0.74",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "4df7107694a85761"
+    },
+    {
+      "id": "1f4c27b6be1a50b5",
+      "type": "rectangle",
+      "x": 1140,
+      "y": 446,
+      "width": 430,
+      "height": 132,
+      "angle": 0,
+      "strokeColor": "#7C3AED",
+      "backgroundColor": "#F3E8FF",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "dashed",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "adapter",
+        "tag": "1-NODE SWAP",
+        "title": "02. Internal Counsel Adapter",
+        "body": "HARD Internal-Domain Firewall\nLocal Sink/Mailpit <-> Teams/Outlook"
+      }
+    },
+    {
+      "id": "e0a6b59171e95628",
+      "type": "text",
+      "x": 1156,
+      "y": 464,
+      "width": 398,
+      "height": 104,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "02. Internal Counsel Adapter\nHARD Internal-Domain Firewall\nLocal Sink/Mailpit <-> Teams/Outlook",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "1f4c27b6be1a50b5"
+    },
+    {
+      "id": "a5aa4642d0295840",
+      "type": "rectangle",
+      "x": 60,
+      "y": 700,
+      "width": 920,
+      "height": 122,
+      "angle": 0,
+      "strokeColor": "#059669",
+      "backgroundColor": "#DCFCE7",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "store",
+        "tag": "SELF-HOSTED INFRA",
+        "title": "PostgreSQL 16 + Qdrant + Ollama + Gotenberg",
+        "body": "legal_playbook & executed_contracts vector collections | 100% On-Prem CISO Stack"
+      }
+    },
+    {
+      "id": "eca3253427ca5d99",
+      "type": "text",
+      "x": 76,
+      "y": 718,
+      "width": 888,
+      "height": 94,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "PostgreSQL 16 + Qdrant + Ollama + Gotenberg\nlegal_playbook & executed_contracts vector collections | 100% On-Prem CISO Stack",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "a5aa4642d0295840"
+    },
+    {
+      "id": "1be7a90b16a85fc9",
+      "type": "rectangle",
+      "x": 1140,
+      "y": 700,
+      "width": 430,
+      "height": 122,
+      "angle": 0,
+      "strokeColor": "#E11D48",
+      "backgroundColor": "#FFE4E6",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "strokeStyle": "solid",
+      "roughness": 0,
+      "opacity": 100,
+      "roundness": {
+        "type": 3
+      },
+      "customData": {
+        "kind": "dlq",
+        "tag": "ERROR DLQ",
+        "title": "07. Redacted Audit DLQ",
+        "body": "Strips Raw Contract Text\nworkflow_dead_letters -> P1/P2"
+      }
+    },
+    {
+      "id": "da0e3bcf5f305f44",
+      "type": "text",
+      "x": 1156,
+      "y": 718,
+      "width": 398,
+      "height": 94,
+      "angle": 0,
+      "strokeColor": "#0F172A",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 1,
+      "roughness": 0,
+      "opacity": 100,
+      "text": "07. Redacted Audit DLQ\nStrips Raw Contract Text\nworkflow_dead_letters -> P1/P2",
+      "fontSize": 15,
+      "fontFamily": 2,
+      "textAlign": "left",
+      "verticalAlign": "top",
+      "containerId": "1be7a90b16a85fc9"
+    },
+    {
+      "id": "e6648e45439e5b7a",
+      "type": "arrow",
+      "x": 430,
+      "y": 236,
+      "width": 160,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          160,
+          0
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "Canonical Doc",
+        "pts": [
+          [
+            430,
+            236
+          ],
+          [
+            590,
+            236
+          ]
+        ],
+        "lpos": [
+          510,
+          236
+        ]
+      }
+    },
+    {
+      "id": "586ee1e829f359ce",
+      "type": "arrow",
+      "x": 980,
+      "y": 236,
+      "width": 160,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          160,
+          0
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "Draft MSA/DPA",
+        "pts": [
+          [
+            980,
+            236
+          ],
+          [
+            1140,
+            236
+          ]
+        ],
+        "lpos": [
+          1060,
+          236
+        ]
+      }
+    },
+    {
+      "id": "cb132a982931551d",
+      "type": "arrow",
+      "x": 1355,
+      "y": 302,
+      "width": 0,
+      "height": 144,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          144
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "Counsel Alert",
+        "pts": [
+          [
+            1355,
+            302
+          ],
+          [
+            1355,
+            446
+          ]
+        ],
+        "lpos": [
+          1355,
+          374
+        ]
+      }
+    },
+    {
+      "id": "e27a0357455755ad",
+      "type": "arrow",
+      "x": 1220,
+      "y": 302,
+      "width": 975,
+      "height": 72,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          72
+        ],
+        [
+          -975,
+          72
+        ],
+        [
+          -975,
+          0
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "Archive Dossier PDF",
+        "pts": [
+          [
+            1220,
+            302
+          ],
+          [
+            1220,
+            374
+          ],
+          [
+            245,
+            374
+          ],
+          [
+            245,
+            302
+          ]
+        ],
+        "lpos": [
+          730,
+          374
+        ]
+      }
+    },
+    {
+      "id": "b7d4415e1f185405",
+      "type": "arrow",
+      "x": 430,
+      "y": 512,
+      "width": 820,
+      "height": 116,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          80,
+          0
+        ],
+        [
+          80,
+          116
+        ],
+        [
+          820,
+          116
+        ],
+        [
+          820,
+          66
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "90/60/30 BD Alerts",
+        "pts": [
+          [
+            430,
+            512
+          ],
+          [
+            510,
+            512
+          ],
+          [
+            510,
+            628
+          ],
+          [
+            1250,
+            628
+          ],
+          [
+            1250,
+            578
+          ]
+        ],
+        "lpos": [
+          840,
+          628
+        ]
+      }
+    },
+    {
+      "id": "d18aa18eb0335c44",
+      "type": "arrow",
+      "x": 980,
+      "y": 512,
+      "width": 160,
+      "height": 0,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          160,
+          0
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "Reg Drift Digest",
+        "pts": [
+          [
+            980,
+            512
+          ],
+          [
+            1140,
+            512
+          ]
+        ],
+        "lpos": [
+          1060,
+          512
+        ]
+      }
+    },
+    {
+      "id": "27127a1d43405b8d",
+      "type": "arrow",
+      "x": 1355,
+      "y": 700,
+      "width": 0,
+      "height": 122,
+      "angle": 0,
+      "strokeColor": "#334155",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 0,
+      "opacity": 100,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          -122
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "customData": {
+        "label": "Redacted P1",
+        "pts": [
+          [
+            1355,
+            700
+          ],
+          [
+            1355,
+            578
+          ]
+        ],
+        "lpos": [
+          1355,
+          640
+        ]
+      }
+    }
+  ],
+  "appState": {
+    "gridSize": 20,
+    "viewBackgroundColor": "#FAF8F5"
+  },
+  "files": {}
+}
